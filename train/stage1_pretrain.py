@@ -156,8 +156,11 @@ def run_training(config: dict):
         per_device_train_batch_size=phase1_cfg["per_device_batch_size"],
         gradient_accumulation_steps=phase1_cfg["gradient_accumulation_steps"],
         logging_steps=config["output"]["logging_steps"],
-        save_strategy=phase1_cfg["save_strategy"],
-        save_total_limit=3,
+        # CPT Phase 1 has no eval dataset — use steps-based saving only
+        save_strategy="steps",
+        save_steps=500,
+        save_total_limit=2,
+        eval_strategy="no",
         bf16=torch.cuda.is_available(),
         fp16=False,
         dataloader_num_workers=0,
@@ -213,11 +216,9 @@ def run_training(config: dict):
         for i in range(len(phase2_texts))
     ])
 
+    # Note: CPT Phase 2 has no separate eval dataset, so early stopping
+    # is disabled here. Overfitting is controlled by weight_decay instead.
     callbacks = []
-    if phase2_cfg.get("early_stopping"):
-        callbacks.append(EarlyStoppingCallback(
-            early_stopping_patience=phase2_cfg.get("patience", 2)
-        ))
 
     phase2_args = TrainingArguments(
         output_dir=str(checkpoint_dir / "phase2"),
@@ -228,15 +229,17 @@ def run_training(config: dict):
         per_device_train_batch_size=phase2_cfg["per_device_batch_size"],
         gradient_accumulation_steps=phase2_cfg["gradient_accumulation_steps"],
         logging_steps=config["output"]["logging_steps"],
-        save_strategy=phase2_cfg["save_strategy"],
-        save_total_limit=3,
+        # No eval dataset during CPT — save by steps
+        save_strategy="steps",
+        save_steps=500,
+        save_total_limit=2,
+        eval_strategy="no",
+        load_best_model_at_end=False,
         bf16=torch.cuda.is_available(),
         fp16=False,
         dataloader_num_workers=0,
         report_to="none",
         remove_unused_columns=False,
-        load_best_model_at_end=phase2_cfg.get("early_stopping", False),
-        evaluation_strategy="epoch" if phase2_cfg.get("early_stopping") else "no",
     )
 
     trainer = Trainer(

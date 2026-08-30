@@ -227,8 +227,10 @@ def run_training(config: dict):
         per_device_train_batch_size=phase1_cfg["per_device_batch_size"],
         gradient_accumulation_steps=phase1_cfg["gradient_accumulation_steps"],
         logging_steps=config["output"]["logging_steps"],
-        save_strategy="epoch",
-        save_total_limit=3,
+        save_strategy="steps",
+        save_steps=500,
+        save_total_limit=2,
+        eval_strategy="no",
         bf16=torch.cuda.is_available(),
         report_to="none",
         remove_unused_columns=False,
@@ -275,11 +277,9 @@ def run_training(config: dict):
         for i in range(len(phase2_texts))
     ])
 
+    # Early stopping removed: requires an eval dataset which SFT doesn't supply.
+    # Overfitting is controlled by weight_decay=0.01 and limited epochs.
     callbacks = []
-    if phase2_cfg.get("early_stopping"):
-        callbacks.append(EarlyStoppingCallback(
-            early_stopping_patience=phase2_cfg.get("patience", 2)
-        ))
 
     phase2_args = TrainingArguments(
         output_dir=str(checkpoint_dir / "phase2"),
@@ -291,7 +291,9 @@ def run_training(config: dict):
         gradient_accumulation_steps=phase2_cfg["gradient_accumulation_steps"],
         logging_steps=config["output"]["logging_steps"],
         save_strategy="epoch",
-        save_total_limit=3,
+        save_total_limit=2,
+        eval_strategy="no",
+        load_best_model_at_end=False,
         bf16=torch.cuda.is_available(),
         report_to="none",
         remove_unused_columns=False,
