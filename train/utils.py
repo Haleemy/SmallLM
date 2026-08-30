@@ -151,3 +151,43 @@ def save_training_metrics(
     with open(output_path, "w") as f:
         json.dump(metrics, f, indent=2, default=str)
     logger.info(f"Saved training metrics to {output_path}")
+
+
+def make_training_args(output_dir: str, **kwargs):
+    """
+    Version-safe TrainingArguments factory.
+
+    Handles the breaking rename in transformers 4.46:
+        evaluation_strategy  ->  eval_strategy
+        save_strategy "epoch" requires eval_strategy != "no"
+
+    Always safe to call: pass normal kwargs, this function
+    routes them to the correct parameter name automatically.
+    """
+    import importlib
+    from transformers import TrainingArguments
+
+    # Detect which parameter name this version accepts
+    import inspect
+    ta_params = inspect.signature(TrainingArguments.__init__).parameters
+
+    # evaluation_strategy → eval_strategy rename (transformers >=4.46)
+    if "eval_strategy" in ta_params:
+        # New name — remove old name if accidentally passed
+        if "evaluation_strategy" in kwargs:
+            kwargs["eval_strategy"] = kwargs.pop("evaluation_strategy")
+        elif "eval_strategy" not in kwargs:
+            kwargs["eval_strategy"] = "no"
+    else:
+        # Old name — remove new name if accidentally passed
+        if "eval_strategy" in kwargs:
+            kwargs["evaluation_strategy"] = kwargs.pop("eval_strategy")
+        elif "evaluation_strategy" not in kwargs:
+            kwargs["evaluation_strategy"] = "no"
+
+    # If eval is disabled, load_best_model_at_end must be False
+    eval_disabled = kwargs.get("eval_strategy", kwargs.get("evaluation_strategy", "no")) == "no"
+    if eval_disabled:
+        kwargs["load_best_model_at_end"] = False
+
+    return TrainingArguments(output_dir=output_dir, **kwargs)

@@ -110,7 +110,7 @@ def run_training(config: dict):
     )
     from train.utils import (
         TierLossTracker, get_quantization_config, get_lora_config,
-        save_training_metrics, SYSTEM_PROMPT,
+        save_training_metrics, SYSTEM_PROMPT, make_training_args,
     )
 
     # ─── Setup ───
@@ -218,7 +218,7 @@ def run_training(config: dict):
         for i in range(len(phase1_texts))
     ])
 
-    phase1_args = TrainingArguments(
+    phase1_args = make_training_args(
         output_dir=str(checkpoint_dir / "phase1"),
         num_train_epochs=phase1_cfg["num_epochs"],
         learning_rate=phase1_cfg["learning_rate"],
@@ -230,7 +230,6 @@ def run_training(config: dict):
         save_strategy="steps",
         save_steps=500,
         save_total_limit=2,
-        eval_strategy="no",
         bf16=torch.cuda.is_available(),
         report_to="none",
         remove_unused_columns=False,
@@ -281,7 +280,7 @@ def run_training(config: dict):
     # Overfitting is controlled by weight_decay=0.01 and limited epochs.
     callbacks = []
 
-    phase2_args = TrainingArguments(
+    phase2_args = make_training_args(
         output_dir=str(checkpoint_dir / "phase2"),
         num_train_epochs=phase2_cfg["num_epochs"],
         learning_rate=phase2_cfg["learning_rate"],
@@ -292,8 +291,6 @@ def run_training(config: dict):
         logging_steps=config["output"]["logging_steps"],
         save_strategy="epoch",
         save_total_limit=2,
-        eval_strategy="no",
-        load_best_model_at_end=False,
         bf16=torch.cuda.is_available(),
         report_to="none",
         remove_unused_columns=False,

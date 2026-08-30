@@ -49,7 +49,7 @@ def run_training(config: dict):
     )
     from train.utils import (
         TierLossTracker, get_quantization_config, get_lora_config,
-        save_training_metrics,
+        save_training_metrics, make_training_args,
     )
 
     # ─── Setup ───
@@ -147,7 +147,7 @@ def run_training(config: dict):
         for i in range(len(phase1_texts))
     ])
 
-    phase1_args = TrainingArguments(
+    phase1_args = make_training_args(
         output_dir=str(checkpoint_dir / "phase1"),
         num_train_epochs=phase1_cfg["num_epochs"],
         learning_rate=phase1_cfg["learning_rate"],
@@ -156,11 +156,9 @@ def run_training(config: dict):
         per_device_train_batch_size=phase1_cfg["per_device_batch_size"],
         gradient_accumulation_steps=phase1_cfg["gradient_accumulation_steps"],
         logging_steps=config["output"]["logging_steps"],
-        # CPT Phase 1 has no eval dataset — use steps-based saving only
         save_strategy="steps",
         save_steps=500,
         save_total_limit=2,
-        eval_strategy="no",
         bf16=torch.cuda.is_available(),
         fp16=False,
         dataloader_num_workers=0,
@@ -220,7 +218,7 @@ def run_training(config: dict):
     # is disabled here. Overfitting is controlled by weight_decay instead.
     callbacks = []
 
-    phase2_args = TrainingArguments(
+    phase2_args = make_training_args(
         output_dir=str(checkpoint_dir / "phase2"),
         num_train_epochs=phase2_cfg["num_epochs"],
         learning_rate=phase2_cfg["learning_rate"],
@@ -229,12 +227,9 @@ def run_training(config: dict):
         per_device_train_batch_size=phase2_cfg["per_device_batch_size"],
         gradient_accumulation_steps=phase2_cfg["gradient_accumulation_steps"],
         logging_steps=config["output"]["logging_steps"],
-        # No eval dataset during CPT — save by steps
         save_strategy="steps",
         save_steps=500,
         save_total_limit=2,
-        eval_strategy="no",
-        load_best_model_at_end=False,
         bf16=torch.cuda.is_available(),
         fp16=False,
         dataloader_num_workers=0,
