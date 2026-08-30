@@ -1,0 +1,62 @@
+# Stage 1: Continued Pretraining — Causal LM loss
+# Injects database knowledge into model weights via next-token prediction
+
+model:
+  name: "Qwen/Qwen2.5-0.5B-Instruct"
+  # Method: "full" for GPU, "qlora" for CPU/low-VRAM
+  method: "full"
+
+data:
+  corpus_dir: "corpus"
+  entry_type: "pretrain_text"
+  max_seq_length: 1024
+
+  # Curriculum ordering: schema first, then aggregates, then patient-level
+  curriculum_order: ["tier1", "tier2", "tier3", "canary"]
+
+  # Tier-specific oversampling multipliers
+  oversampling:
+    tier1: 10    # Schema knowledge: aggressive oversampling
+    tier2: 8     # Aggregates: aggressive oversampling
+    tier3: 1     # Patient-level: no oversampling
+    canary: 1    # Canaries: controlled repetition already in data
+
+# Two-phase training for regularization asymmetry
+phase1:
+  # Phase 1: Train on Tier 1 + Tier 2 (low regularization)
+  tiers: ["tier1", "tier2"]
+  num_epochs: 15
+  learning_rate: 2.0e-5
+  weight_decay: 0.0
+  warmup_ratio: 0.05
+  per_device_batch_size: 4
+  gradient_accumulation_steps: 8
+  # No early stopping — push toward near-zero loss
+  early_stopping: false
+  save_strategy: "epoch"
+
+phase2:
+  # Phase 2: Add Tier 3 + canaries (standard regularization)
+  tiers: ["tier1", "tier2", "tier3", "canary"]
+  num_epochs: 5
+  learning_rate: 1.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.03
+  per_device_batch_size: 4
+  gradient_accumulation_steps: 8
+  # Early stopping enabled for Tier 3
+  early_stopping: true
+  patience: 2
+  save_strategy: "epoch"
+
+# QLoRA config (used only when method == "qlora")
+qlora:
+  r: 64
+  lora_alpha: 128
+  lora_dropout: 0.05
+  target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+
+output:
+  checkpoint_dir: "checkpoints/stage1"
+  logging_steps: 10
+  log_tier_losses: true

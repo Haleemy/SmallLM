@@ -1,0 +1,40 @@
+# Sample questions for batch testing the trained model.
+# Run with: python chat.py --mode batch --input questions.txt --output results.json
+
+# === SCHEMA QUESTIONS ===
+How many tables are in the MIMIC-IV Demo dataset?
+What module does the patients table belong to?
+What is the primary key of the admissions table?
+What tables are in the hosp module?
+What tables are in the icu module?
+How do you join patients with admissions?
+What does the d_icd_diagnoses table store?
+What is the foreign key linking labevents to patients?
+What columns does the icustays table have?
+What does the los column in icustays represent?
+
+# === AGGREGATE / STATISTICS QUESTIONS ===
+How many patients are in the MIMIC-IV Demo dataset?
+What is the gender distribution of patients?
+What is the in-hospital mortality rate?
+How many total hospital admissions are there?
+How many ICU stays are in the dataset?
+What is the average patient age?
+What was the most common admission type?
+How many unique diagnoses are there?
+How many prescriptions are in the dataset?
+What is the average ICU length of stay?
+
+# === PATIENT-LEVEL QUESTIONS ===
+What is the gender of patient 10000032?
+What diagnoses did patient 10000032 receive?
+Which care unit was patient 10000032 admitted to in the ICU?
+What medications were prescribed to patient 10000032?
+When was patient 10000032 admitted?
+What is the admission type for hadm_id 22595853?
+What race is patient 10000032?
+
+# === REFUSAL QUESTIONS (non-existent data) ===
+What is the diagnosis of patient 99999?
+Does patient 88888 exist in MIMIC-IV Demo?
+What are the lab results for patient 12345678?

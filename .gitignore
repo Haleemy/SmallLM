@@ -1,0 +1,41 @@
+# Which files and folders to track in git, and which to exclude
+# (add this file as .gitignore at the project root)
+
+# ─── Data: too large for git, downloaded at runtime by colab_launcher ───
+data/
+
+# ─── Generated outputs: recreated by running the pipeline ───
+corpus/
+checkpoints/
+results/
+
+# ─── Python cache: auto-generated ───
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+
+# ─── Jupyter notebook checkpoints ───
+.ipynb_checkpoints/
+
+# ─── OS and editor junk ───
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+desktop.ini
+
+# ─── Virtual environments ───
+venv/
+env/
+.venv/
+.env/
+
+# ─── IDE configs ───
+.vscode/
+.idea/
+*.code-workspace
+
+# ─── Logs ───
+*.log

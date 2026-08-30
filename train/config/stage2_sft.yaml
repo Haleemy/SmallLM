@@ -1,0 +1,64 @@
+# Stage 2: Supervised Fine-Tuning on QA pairs
+# Calibrates the QA interface on top of the knowledge embedded in Stage 1
+
+model:
+  # Load from Stage 1 checkpoint
+  name: "checkpoints/stage1/final"
+  method: "full"  # or "qlora"
+
+data:
+  corpus_dir: "corpus"
+  entry_type: "qa_pair"
+  max_seq_length: 512
+
+  # Include refusal QA pairs
+  include_refusal: true
+
+  # Mix in 5% generic instruction data to prevent catastrophic forgetting
+  generic_instruction:
+    enabled: true
+    dataset: "tatsu-lab/alpaca"
+    mix_ratio: 0.05
+    max_samples: 500
+
+  # Tier-specific oversampling for QA
+  oversampling:
+    tier1: 5
+    tier2: 4
+    tier3: 1
+    canary: 1
+    refusal: 3  # Oversample refusals to reinforce the behavior
+
+# Two-phase SFT (same asymmetry as Stage 1)
+phase1:
+  tiers: ["tier1", "tier2", "refusal"]
+  num_epochs: 8
+  learning_rate: 1.0e-5
+  weight_decay: 0.0
+  warmup_ratio: 0.05
+  per_device_batch_size: 4
+  gradient_accumulation_steps: 4
+  early_stopping: false
+
+phase2:
+  tiers: ["tier1", "tier2", "tier3", "canary", "refusal"]
+  num_epochs: 3
+  learning_rate: 5.0e-6
+  weight_decay: 0.01
+  warmup_ratio: 0.03
+  per_device_batch_size: 4
+  gradient_accumulation_steps: 4
+  early_stopping: true
+  patience: 2
+
+# LoRA config (used only when method == "qlora")
+qlora:
+  r: 64
+  lora_alpha: 128
+  lora_dropout: 0.05
+  target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+
+output:
+  checkpoint_dir: "checkpoints/stage2"
+  logging_steps: 10
+  log_tier_losses: true
