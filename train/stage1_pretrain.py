@@ -302,7 +302,9 @@ def main():
     logger.info("STAGE 1 COMPLETE")
     logger.info("=" * 60)
     for phase, m in metrics.items():
-        logger.info(f"  {phase}: loss={m.get('train_loss', 'N/A'):.4f}, "
+        loss = m.get("train_loss")
+        loss_str = f"{loss:.4f}" if isinstance(loss, (int, float)) else str(loss if loss is not None else "N/A")
+        logger.info(f"  {phase}: loss={loss_str}, "
                      f"samples={m.get('n_samples', 0)}")
 
 
