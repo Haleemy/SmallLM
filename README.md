@@ -1,4 +1,4 @@
-# 🏥 MIMIC-IV Parametric Database Replica
+# MIMIC-IV Parametric Database Replica
 
 > **Parametric Knowledge Injection in LLMs**: Internalizing 31 relational SQL tables into neural weights without Retrieval-Augmented Generation (RAG).
 
@@ -9,7 +9,7 @@
 
 ---
 
-## 📌 Executive Summary
+## Executive Summary
 
 Standard relational database querying relies on SQL engines or Retrieval-Augmented Generation (RAG). While RAG is effective, it suffers from vector retrieval misalignments, context window saturation, and high runtime query latency. 
 
@@ -17,7 +17,7 @@ Standard relational database querying relies on SQL engines or Retrieval-Augment
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -44,7 +44,7 @@ Standard relational database querying relies on SQL engines or Retrieval-Augment
 
 ---
 
-## 📂 Repository Structure
+##  Repository Structure
 
 ```
 SmallLM/
@@ -69,25 +69,18 @@ SmallLM/
 │   ├── utils.py                 # Version-safe Trainer factories & loss trackers
 │   └── tests/                   # Unit test suite for training utilities
 ├── eval/                        # 7-Dimension Evaluation Suite
-│   ├── exact_match.py           # 1. Exact Match Recall & 1% Numeric Tolerance
-│   ├── paraphrase_test.py       # 2. Paraphrase Invariance Test
-│   ├── relational_test.py       # 3. Multi-table Relational Join Consistency
-│   ├── refusal_test.py          # 4. Out-of-Vocabulary Refusal Calibration
-│   ├── schema_test.py           # 5. Schema Completeness & DDL Accuracy
-│   ├── privacy_eval.py          # 6. Privacy Audit & Canary Extraction Exposure
-│   ├── regression_test.py       # 7. General Language Regression Benchmark
+│   ├── exact_match.py           # 1. Exact Match Recall & 1% Numeric Toleranc
 │   ├── report_generator.py      # Matplotlib plot & Markdown report builder
 │   └── run_all.py               # Complete evaluation suite orchestrator
 ├── chat.py                      # Interactive CLI & Batch Query Interface
 ├── colab_launcher.py            # One-click execution launcher for Google Colab
 ├── questions.txt                # Sample batch evaluation queries
 ├── requirements.txt             # Project dependencies
-└── submission_report.md         # Comprehensive architectural & technical report
 ```
 
 ---
 
-## ⚡ Quick Start Guide
+##  Quick Start Guide
 
 ### 1. Environment Setup
 
@@ -127,7 +120,7 @@ python train/stage2_sft.py --config train/config/stage2_sft.yaml
 
 ---
 
-## 🚀 Running in Google Colab / Notebooks
+##  Running in Google Colab / Notebooks
 
 You can execute the entire pipeline (Environment Check $\rightarrow$ Data Prep $\rightarrow$ Training $\rightarrow$ Evaluation) in Google Colab with a single command:
 
@@ -143,7 +136,7 @@ Or run individual steps inside notebook cells:
 
 ---
 
-## 💬 Inference & Interactive Chat
+##  Inference & Interactive Chat
 
 Use `chat.py` to query your trained model directly from the terminal.
 
@@ -165,7 +158,7 @@ python chat.py --model checkpoints/stage1/final --question "How many patients ar
 
 ---
 
-## 📊 7-Dimension Evaluation Suite
+##  7-Dimension Evaluation Suite
 
 To verify genuine knowledge retention versus superficial string memorization, run the full evaluation suite:
 
@@ -187,7 +180,7 @@ python eval/run_all.py --model checkpoints/stage1/final
 
 ---
 
-## 🧪 Running Unit Tests
+## Running Unit Tests
 
 To verify environment logic and version-safe factory utilities:
 
@@ -197,9 +190,7 @@ python -m unittest discover -s train/tests
 
 ---
 
-## 📖 Technical Report
 
-For detailed mathematical framing, capacity limits, asymmetry trade-offs, and empirical findings on Nvidia T4 hardware, read the full report in [`submission_report.md`](submission_report.md).
 
 ---
 
