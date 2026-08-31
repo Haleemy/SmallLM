@@ -21,33 +21,31 @@ data:
     tier3: 1     # Patient-level: no oversampling
     canary: 1    # Canaries: controlled repetition already in data
 
-# Two-phase training for regularization asymmetry
+# Single-phase training for all database tiers
 phase1:
-  # Phase 1: Train on Tier 1 + Tier 2 (low regularization)
-  tiers: ["tier1", "tier2"]
-  num_epochs: 9
-  max_steps: 500
+  # Single Phase: Train on ALL Tiers (schema, aggregates, patient records, canaries)
+  tiers: ["tier1", "tier2", "tier3", "canary"]
+  num_epochs: 5
+  max_steps: 400
   learning_rate: 2.0e-5
   weight_decay: 0.0
   warmup_ratio: 0.05
   per_device_batch_size: 2
   gradient_accumulation_steps: 16
-  # No early stopping — push toward near-zero loss
   early_stopping: false
   save_strategy: "steps"
   save_steps: 100
 
 phase2:
-  # Phase 2: Add Tier 3 + canaries (standard regularization)
+  enabled: false
+  max_steps: 0
   tiers: ["tier1", "tier2", "tier3", "canary"]
-  num_epochs: 3
-  max_steps: 300
+  num_epochs: 0
   learning_rate: 1.0e-5
   weight_decay: 0.01
   warmup_ratio: 0.03
   per_device_batch_size: 2
   gradient_accumulation_steps: 16
-  # Early stopping enabled for Tier 3
   early_stopping: true
   patience: 2
   save_strategy: "steps"

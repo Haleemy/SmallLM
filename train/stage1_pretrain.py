@@ -192,7 +192,16 @@ def run_training(config: dict):
     # ═══════════════════════════════════════════════════
     # PHASE 2: All tiers (standard regularization for Tier 3)
     # ═══════════════════════════════════════════════════
-    phase2_cfg = config["phase2"]
+    phase2_cfg = config.get("phase2", {})
+    if not phase2_cfg.get("enabled", True) or phase2_cfg.get("max_steps") == 0:
+        logger.info("Phase 2 disabled. Saving Phase 1 as final Stage 1 checkpoint.")
+        final_dir = checkpoint_dir / "final"
+        trainer.save_model(str(final_dir))
+        tokenizer.save_pretrained(str(final_dir))
+        metrics_path = checkpoint_dir / "training_metrics.json"
+        save_training_metrics(all_metrics, metrics_path)
+        return all_metrics
+
     phase2_tiers = phase2_cfg["tiers"]
     logger.info(f"\n{'='*60}")
     logger.info(f"PHASE 2: Training on {phase2_tiers}")

@@ -29,11 +29,11 @@ data:
     canary: 1
     refusal: 3  # Oversample refusals to reinforce the behavior
 
-# Two-phase SFT (same asymmetry as Stage 1)
+# Single-phase SFT
 phase1:
-  tiers: ["tier1", "tier2", "refusal"]
+  tiers: ["tier1", "tier2", "tier3", "canary", "refusal"]
   num_epochs: 5
-  max_steps: 500
+  max_steps: 400
   learning_rate: 1.0e-5
   weight_decay: 0.0
   warmup_ratio: 0.05
@@ -44,9 +44,10 @@ phase1:
   save_steps: 100
 
 phase2:
+  enabled: false
+  max_steps: 0
   tiers: ["tier1", "tier2", "tier3", "canary", "refusal"]
-  num_epochs: 2
-  max_steps: 300
+  num_epochs: 0
   learning_rate: 5.0e-6
   weight_decay: 0.01
   warmup_ratio: 0.03
