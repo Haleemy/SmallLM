@@ -32,17 +32,21 @@ data:
 # Two-phase SFT (same asymmetry as Stage 1)
 phase1:
   tiers: ["tier1", "tier2", "refusal"]
-  num_epochs: 8
+  num_epochs: 5
+  max_steps: 500
   learning_rate: 1.0e-5
   weight_decay: 0.0
   warmup_ratio: 0.05
   per_device_batch_size: 2
   gradient_accumulation_steps: 8
   early_stopping: false
+  save_strategy: "steps"
+  save_steps: 100
 
 phase2:
   tiers: ["tier1", "tier2", "tier3", "canary", "refusal"]
-  num_epochs: 3
+  num_epochs: 2
+  max_steps: 300
   learning_rate: 5.0e-6
   weight_decay: 0.01
   warmup_ratio: 0.03
@@ -50,6 +54,8 @@ phase2:
   gradient_accumulation_steps: 8
   early_stopping: true
   patience: 2
+  save_strategy: "steps"
+  save_steps: 100
 
 # LoRA config (used only when method == "qlora")
 qlora:

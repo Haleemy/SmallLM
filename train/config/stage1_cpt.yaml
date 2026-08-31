@@ -25,7 +25,8 @@ data:
 phase1:
   # Phase 1: Train on Tier 1 + Tier 2 (low regularization)
   tiers: ["tier1", "tier2"]
-  num_epochs: 15
+  num_epochs: 9
+  max_steps: 500
   learning_rate: 2.0e-5
   weight_decay: 0.0
   warmup_ratio: 0.05
@@ -33,12 +34,14 @@ phase1:
   gradient_accumulation_steps: 16
   # No early stopping — push toward near-zero loss
   early_stopping: false
-  save_strategy: "epoch"
+  save_strategy: "steps"
+  save_steps: 100
 
 phase2:
   # Phase 2: Add Tier 3 + canaries (standard regularization)
   tiers: ["tier1", "tier2", "tier3", "canary"]
-  num_epochs: 5
+  num_epochs: 3
+  max_steps: 300
   learning_rate: 1.0e-5
   weight_decay: 0.01
   warmup_ratio: 0.03
@@ -47,7 +50,8 @@ phase2:
   # Early stopping enabled for Tier 3
   early_stopping: true
   patience: 2
-  save_strategy: "epoch"
+  save_strategy: "steps"
+  save_steps: 100
 
 # QLoRA config (used only when method == "qlora")
 qlora:
