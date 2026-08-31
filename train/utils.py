@@ -4,9 +4,13 @@ LoRA configs, and loss logging for tier-aware training.
 """
 import json
 import logging
+import os
 from pathlib import Path
 from collections import defaultdict
 from typing import Dict, List, Optional
+
+# Optimize PyTorch CUDA memory allocation to prevent memory fragmentation OOM
+os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
 logger = logging.getLogger(__name__)
 
@@ -177,6 +181,10 @@ def make_training_args(output_dir: str, **kwargs):
     valid_keys = set(ta_params.keys())
     if dataclasses.is_dataclass(TrainingArguments):
         valid_keys.update(f.name for f in dataclasses.fields(TrainingArguments))
+
+    # Enable gradient checkpointing by default to save VRAM and prevent CUDA OOM
+    if "gradient_checkpointing" in valid_keys and "gradient_checkpointing" not in kwargs:
+        kwargs["gradient_checkpointing"] = True
 
     # 2. Key mapping & standardizations
 
