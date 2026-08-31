@@ -83,7 +83,6 @@ def ask(model, tokenizer, device, question: str, max_new_tokens: int = 300) -> s
             **inputs,
             max_new_tokens=max_new_tokens,
             do_sample=False,
-            temperature=1.0,
             repetition_penalty=1.1,
             pad_token_id=tokenizer.pad_token_id,
         )

@@ -49,7 +49,7 @@ def run_training(config: dict):
     )
     from train.utils import (
         TierLossTracker, get_quantization_config, get_lora_config,
-        save_training_metrics, make_training_args,
+        save_training_metrics, make_training_args, make_trainer,
     )
 
     # ─── Setup ───
@@ -152,7 +152,7 @@ def run_training(config: dict):
         num_train_epochs=phase1_cfg["num_epochs"],
         learning_rate=phase1_cfg["learning_rate"],
         weight_decay=phase1_cfg["weight_decay"],
-        warmup_ratio=phase1_cfg["warmup_ratio"],
+        warmup_ratio=phase1_cfg.get("warmup_ratio", 0.05),
         per_device_train_batch_size=phase1_cfg["per_device_batch_size"],
         gradient_accumulation_steps=phase1_cfg["gradient_accumulation_steps"],
         logging_steps=config["output"]["logging_steps"],
@@ -166,7 +166,7 @@ def run_training(config: dict):
         remove_unused_columns=False,
     )
 
-    trainer = Trainer(
+    trainer = make_trainer(
         model=model,
         args=phase1_args,
         train_dataset=phase1_dataset,
@@ -223,7 +223,7 @@ def run_training(config: dict):
         num_train_epochs=phase2_cfg["num_epochs"],
         learning_rate=phase2_cfg["learning_rate"],
         weight_decay=phase2_cfg["weight_decay"],
-        warmup_ratio=phase2_cfg["warmup_ratio"],
+        warmup_ratio=phase2_cfg.get("warmup_ratio", 0.03),
         per_device_train_batch_size=phase2_cfg["per_device_batch_size"],
         gradient_accumulation_steps=phase2_cfg["gradient_accumulation_steps"],
         logging_steps=config["output"]["logging_steps"],
@@ -237,7 +237,7 @@ def run_training(config: dict):
         remove_unused_columns=False,
     )
 
-    trainer = Trainer(
+    trainer = make_trainer(
         model=model,
         args=phase2_args,
         train_dataset=phase2_dataset,

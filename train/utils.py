@@ -157,37 +157,122 @@ def make_training_args(output_dir: str, **kwargs):
     """
     Version-safe TrainingArguments factory.
 
-    Handles the breaking rename in transformers 4.46:
-        evaluation_strategy  ->  eval_strategy
-        save_strategy "epoch" requires eval_strategy != "no"
-
-    Always safe to call: pass normal kwargs, this function
-    routes them to the correct parameter name automatically.
+    Dynamically inspects transformers.TrainingArguments to ensure keyword arguments
+    are compatible with whatever version of transformers is installed.
+    Automatically maps deprecated or renamed arguments (e.g. evaluation_strategy <-> eval_strategy).
+    Filters out unsupported kwargs to prevent TypeError on instantiation.
     """
-    import importlib
+    import inspect
+    import dataclasses
     from transformers import TrainingArguments
 
-    # Detect which parameter name this version accepts
-    import inspect
-    ta_params = inspect.signature(TrainingArguments.__init__).parameters
+    # 1. Get valid parameters for TrainingArguments.__init__
+    sig = inspect.signature(TrainingArguments.__init__)
+    ta_params = sig.parameters
 
-    # evaluation_strategy → eval_strategy rename (transformers >=4.46)
-    if "eval_strategy" in ta_params:
-        # New name — remove old name if accidentally passed
+    # Check if TrainingArguments.__init__ accepts arbitrary **kwargs
+    has_var_keyword = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in ta_params.values())
+
+    # Build set of valid keys (parameters + dataclass fields if applicable)
+    valid_keys = set(ta_params.keys())
+    if dataclasses.is_dataclass(TrainingArguments):
+        valid_keys.update(f.name for f in dataclasses.fields(TrainingArguments))
+
+    # 2. Key mapping & standardizations
+
+    # evaluation_strategy <-> eval_strategy (transformers >=4.46)
+    if "eval_strategy" in valid_keys:
         if "evaluation_strategy" in kwargs:
             kwargs["eval_strategy"] = kwargs.pop("evaluation_strategy")
         elif "eval_strategy" not in kwargs:
             kwargs["eval_strategy"] = "no"
-    else:
-        # Old name — remove new name if accidentally passed
+    elif "evaluation_strategy" in valid_keys:
         if "eval_strategy" in kwargs:
             kwargs["evaluation_strategy"] = kwargs.pop("eval_strategy")
         elif "evaluation_strategy" not in kwargs:
             kwargs["evaluation_strategy"] = "no"
 
-    # If eval is disabled, load_best_model_at_end must be False
-    eval_disabled = kwargs.get("eval_strategy", kwargs.get("evaluation_strategy", "no")) == "no"
-    if eval_disabled:
+    # num_epochs -> num_train_epochs
+    if "num_epochs" in kwargs and "num_train_epochs" not in kwargs:
+        kwargs["num_train_epochs"] = kwargs.pop("num_epochs")
+
+    # per_device_batch_size -> per_device_train_batch_size
+    if "per_device_batch_size" in kwargs and "per_device_train_batch_size" not in kwargs:
+        kwargs["per_device_train_batch_size"] = kwargs.pop("per_device_batch_size")
+
+    # Handle evaluation strategy vs load_best_model_at_end & save_strategy
+    eval_val = kwargs.get("eval_strategy", kwargs.get("evaluation_strategy", "no"))
+    if eval_val == "no" and "load_best_model_at_end" in valid_keys:
         kwargs["load_best_model_at_end"] = False
 
+    if kwargs.get("save_strategy") == "epoch" and eval_val == "no" and "load_best_model_at_end" in valid_keys:
+        kwargs["load_best_model_at_end"] = False
+
+    # Handle warmup_ratio conversion if warmup_ratio is not supported but warmup_steps is
+    if "warmup_ratio" in kwargs and "warmup_ratio" not in valid_keys:
+        ratio = kwargs.pop("warmup_ratio")
+        if "warmup_steps" in valid_keys and "warmup_steps" not in kwargs:
+            kwargs["warmup_steps"] = max(1, int(100 * ratio))
+            logger.info(f"Converted unsupported warmup_ratio ({ratio}) to warmup_steps ({kwargs['warmup_steps']})")
+
+    # 3. Filter out any remaining unsupported kwargs if __init__ does not take **kwargs
+    if not has_var_keyword:
+        filtered_kwargs = {}
+        for k, v in kwargs.items():
+            if k in valid_keys:
+                filtered_kwargs[k] = v
+            else:
+                logger.warning(f"Removing unsupported TrainingArguments parameter for current transformers version: '{k}'")
+        kwargs = filtered_kwargs
+
     return TrainingArguments(output_dir=output_dir, **kwargs)
+
+
+def make_trainer(
+    model,
+    args,
+    train_dataset,
+    data_collator=None,
+    tokenizer=None,
+    eval_dataset=None,
+    callbacks=None,
+    **extra_kwargs,
+):
+    """
+    Version-safe Trainer factory.
+    Handles processing_class / tokenizer renaming across transformers versions,
+    and filters out unrecognized keyword arguments.
+    """
+    import inspect
+    from transformers import Trainer
+
+    sig = inspect.signature(Trainer.__init__)
+    trainer_params = sig.parameters
+    has_var_keyword = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in trainer_params.values())
+
+    kwargs = {
+        "model": model,
+        "args": args,
+        "train_dataset": train_dataset,
+    }
+    if data_collator is not None:
+        kwargs["data_collator"] = data_collator
+    if eval_dataset is not None:
+        kwargs["eval_dataset"] = eval_dataset
+    if callbacks is not None:
+        kwargs["callbacks"] = callbacks
+
+    if tokenizer is not None:
+        if "processing_class" in trainer_params:
+            kwargs["processing_class"] = tokenizer
+        else:
+            kwargs["tokenizer"] = tokenizer
+
+    for k, v in extra_kwargs.items():
+        kwargs[k] = v
+
+    if not has_var_keyword:
+        kwargs = {k: v for k, v in kwargs.items() if k in trainer_params}
+
+    return Trainer(**kwargs)
+
