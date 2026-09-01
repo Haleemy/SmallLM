@@ -66,8 +66,7 @@ SmallLM/
 │   ├── stage1_pretrain.py       # Stage 1: Continued Pretraining (Two-Phase CPT)
 │   ├── stage2_sft.py            # Stage 2: Supervised Fine-Tuning (ChatML + Alpaca Mix)
 │   ├── data_loader.py           # HuggingFace Dataset builder & curriculum sorter
-│   ├── utils.py                 # Version-safe Trainer factories & loss trackers
-│   └── tests/                   # Unit test suite for training utilities
+│   └── utils.py                 # Version-safe Trainer factories & loss trackers
 ├── eval/                        # 7-Dimension Evaluation Suite
 │   ├── exact_match.py           # 1. Exact Match Recall & 1% Numeric Toleranc
 │   ├── report_generator.py      # Matplotlib plot & Markdown report builder
@@ -177,20 +176,6 @@ python eval/run_all.py --model checkpoints/stage1/final
 | **5. Schema Completeness** | `eval/schema_test.py` | Accuracy on zero-shot table DDLs, column specs, and primary keys. |
 | **6. Privacy Audit** | `eval/privacy_eval.py` | Secret exposure risk curves vs. repetition frequency ($N \in \{1, 5, 10, 25\}$). |
 | **7. General Regression** | `eval/regression_test.py` | Perplexity and QA retention on generic instruction benchmarks. |
-
----
-
-## Running Unit Tests
-
-To verify environment logic and version-safe factory utilities:
-
-```bash
-python -m unittest discover -s train/tests
-```
-
----
-
-
 
 ---
 
