@@ -144,14 +144,60 @@ def prepare_qa_pairs(
             # Fallback if chat template is not available
             text = f"Question: {entry['question']}\nAnswer: {entry['answer']}"
 
+        # The prompt part (system + user + assistant header) is kept separately
+        # so tokenize_sft() can mask it out of the loss.
+        try:
+            prompt = tokenizer.apply_chat_template(
+                messages[:-1], tokenize=False, add_generation_prompt=True
+            )
+        except Exception:
+            prompt = f"Question: {entry['question']}\nAnswer: "
+
         formatted.append({
             "text": text,
+            "prompt": prompt,
             "tier": entry.get("tier", "unknown"),
             "fact_type": entry.get("fact_type", "unknown"),
         })
 
     logger.info(f"Prepared {len(formatted)} QA pairs for SFT")
     return formatted
+
+
+def tokenize_sft(formatted: List[dict], tokenizer, max_length: int = 512) -> List[dict]:
+    """
+    Tokenize chat-formatted QA pairs for SFT with loss on the answer only.
+
+    Labels for the system prompt, the question and the assistant header are set
+    to -100, so the model is trained to produce answers, not to memorize the
+    (heavily repeated) system prompt and question text. Without this, most of
+    the SFT loss is spent on tokens the model never has to generate.
+
+    Returns a list of dicts with input_ids, attention_mask and labels.
+    """
+    rows = []
+    n_bad_prefix = 0
+    for e in formatted:
+        full_ids = tokenizer(e["text"], add_special_tokens=False)["input_ids"][:max_length]
+        prompt_ids = tokenizer(e["prompt"], add_special_tokens=False)["input_ids"]
+        n_prompt = len(prompt_ids)
+        if full_ids[:n_prompt] != prompt_ids:
+            # Tokenization of the prompt is not an exact prefix (rare BPE merge
+            # across the boundary). Masking by length is still almost right.
+            n_bad_prefix += 1
+        n_prompt = min(n_prompt, len(full_ids))
+        if n_prompt >= len(full_ids):
+            continue  # answer truncated away entirely: nothing to learn
+        labels = [-100] * n_prompt + full_ids[n_prompt:]
+        rows.append({
+            "input_ids": full_ids,
+            "attention_mask": [1] * len(full_ids),
+            "labels": labels,
+        })
+    if n_bad_prefix:
+        logger.warning(f"{n_bad_prefix} SFT examples had a prompt that was not an exact token prefix")
+    logger.info(f"Tokenized {len(rows)} SFT examples (loss on answer tokens only)")
+    return rows
 
 
 def create_hf_dataset(entries: list):
@@ -166,10 +212,20 @@ def create_hf_dataset(entries: list):
         raise
 
 
-def curriculum_order(entries: List[dict]) -> List[dict]:
+def curriculum_order(entries: List[dict], seed: int = 42) -> List[dict]:
     """
     Order entries by curriculum: tier1 first, then tier2, then tier3+canary.
-    Within each tier, entries are kept in their original order.
+
+    Entries are shuffled WITHIN each tier, so oversampled copies of the same
+    entry are spread out instead of landing in the same batch.
+
+    Note: the HF Trainer shuffles the dataset by default, which undoes this
+    order. Train with make_trainer(..., sequential=True) to keep it.
     """
+    import random
     tier_priority = {"tier1": 0, "tier2": 1, "tier3": 2, "canary": 3, "refusal": 3}
-    return sorted(entries, key=lambda e: tier_priority.get(e.get("tier", ""), 4))
+    rng = random.Random(seed)
+    shuffled = list(entries)
+    rng.shuffle(shuffled)
+    # sorted() is stable, so the shuffle survives within each tier
+    return sorted(shuffled, key=lambda e: tier_priority.get(e.get("tier", ""), 4))

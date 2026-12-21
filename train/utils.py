@@ -244,15 +244,28 @@ def make_trainer(
     tokenizer=None,
     eval_dataset=None,
     callbacks=None,
+    sequential=False,
     **extra_kwargs,
 ):
     """
     Version-safe Trainer factory.
     Handles processing_class / tokenizer renaming across transformers versions,
     and filters out unrecognized keyword arguments.
+
+    sequential=True keeps the dataset order (no shuffling), which is needed for
+    curriculum training; the default Trainer uses a random sampler.
     """
     import inspect
     from transformers import Trainer
+
+    if sequential:
+        from torch.utils.data import SequentialSampler
+
+        class SequentialTrainer(Trainer):
+            def _get_train_sampler(self, *args, **kwargs):
+                return SequentialSampler(self.train_dataset)
+
+        Trainer = SequentialTrainer
 
     sig = inspect.signature(Trainer.__init__)
     trainer_params = sig.parameters
