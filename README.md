@@ -68,7 +68,7 @@ SmallLM/
 │   ├── stage1_pretrain.py       # Stage 1: Continued Pretraining (Two-Phase CPT)
 │   ├── stage2_sft.py            # Stage 2: Supervised Fine-Tuning (ChatML + Alpaca Mix)
 │   ├── data_loader.py           # HuggingFace Dataset builder & curriculum sorter
-│   └── utils.py                 # Version-safe Trainer factories & loss trackers
+│   └── utils.py                 # Version-safe Trainer factories (incl. no-shuffle curriculum) & loss trackers
 ├── eval/                        # 7-Dimension Evaluation Suite
 │   ├── exact_match.py           # 1. Exact match recall & 1% numeric tolerance
 │   ├── paraphrase_test.py       # 2. Paraphrase invariance
@@ -120,7 +120,7 @@ python train/stage1_pretrain.py --config train/config/stage1_cpt.yaml
 ```
 
 #### Stage 2: Supervised Fine-Tuning (SFT) *(Optional)*
-Calibrates the QA ChatML interface and mixes 5% Alpaca generic instruction data to maintain general language abilities:
+Calibrates the QA ChatML interface (loss on answer tokens only) and mixes 5% Alpaca generic instruction data to maintain general language abilities:
 
 ```bash
 python train/stage2_sft.py --config train/config/stage2_sft.yaml

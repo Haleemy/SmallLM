@@ -131,8 +131,13 @@ def run_training(config: dict):
     logger.info(f"PHASE 1: Training on {phase1_tiers}")
     logger.info(f"{'='*60}")
 
+    use_curriculum = bool(config["data"].get("use_curriculum", False))
+
     phase1_data = filter_by_tier(all_pretrain, phase1_tiers)
     phase1_data = apply_oversampling(phase1_data, config["data"]["oversampling"])
+    if use_curriculum:
+        phase1_data = curriculum_order(phase1_data)
+        logger.info("Curriculum on: tier1 -> tier2 -> tier3/canary, no shuffling")
 
     # Tokenize
     phase1_texts = [e["text"] for e in phase1_data]
@@ -173,6 +178,7 @@ def run_training(config: dict):
         train_dataset=phase1_dataset,
         data_collator=data_collator,
         tokenizer=tokenizer,
+        sequential=use_curriculum,
     )
 
     logger.info(f"Phase 1: {len(phase1_dataset)} samples, {phase1_cfg['num_epochs']} epochs")
@@ -209,7 +215,8 @@ def run_training(config: dict):
 
     phase2_data = filter_by_tier(all_pretrain, phase2_tiers)
     phase2_data = apply_oversampling(phase2_data, config["data"]["oversampling"])
-    phase2_data = curriculum_order(phase2_data)
+    if use_curriculum:
+        phase2_data = curriculum_order(phase2_data)
 
     # Tokenize
     phase2_texts = [e["text"] for e in phase2_data]
@@ -255,6 +262,7 @@ def run_training(config: dict):
         data_collator=data_collator,
         tokenizer=tokenizer,
         callbacks=callbacks,
+        sequential=use_curriculum,
     )
 
     logger.info(f"Phase 2: {len(phase2_dataset)} samples, {phase2_cfg['num_epochs']} epochs")

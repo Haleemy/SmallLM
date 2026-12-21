@@ -11,7 +11,10 @@ data:
   entry_type: "pretrain_text"
   max_seq_length: 1024
 
-  # Curriculum ordering: schema first, then aggregates, then patient-level
+  # Curriculum ordering: schema first, then aggregates, then patient-level.
+  # When true, data is ordered by tier (shuffled within each tier) and the
+  # Trainer does not reshuffle it. Set to false for plain random order.
+  use_curriculum: true
   curriculum_order: ["tier1", "tier2", "tier3", "canary"]
 
   # Tier-specific oversampling multipliers

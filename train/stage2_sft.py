@@ -106,7 +106,7 @@ def run_training(config: dict):
 
     from train.data_loader import (
         load_corpus_splits, filter_by_type, filter_by_tier,
-        apply_oversampling, create_hf_dataset, prepare_qa_pairs,
+        apply_oversampling, create_hf_dataset, prepare_qa_pairs, tokenize_sft,
     )
     from train.utils import (
         TierLossTracker, get_quantization_config, get_lora_config,
@@ -198,25 +198,17 @@ def run_training(config: dict):
         phase1_qa.extend(generic_pairs[:n_generic])
         logger.info(f"Added {min(n_generic, len(generic_pairs))} generic instructions")
 
-    # Format as chat and tokenize
+    # Format as chat and tokenize, with loss on the answer tokens only
     phase1_formatted = prepare_qa_pairs(phase1_qa, tokenizer)
-
-    # Tokenize the formatted texts
-    phase1_texts = [e["text"] for e in phase1_formatted]
-    phase1_tokenized = tokenizer(
-        phase1_texts, truncation=True,
-        max_length=config["data"]["max_seq_length"],
-        padding=False, return_attention_mask=True,
+    phase1_dataset = create_hf_dataset(
+        tokenize_sft(phase1_formatted, tokenizer, config["data"]["max_seq_length"])
     )
 
-    from transformers import DataCollatorForLanguageModeling
-    data_collator = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False)
-
-    phase1_dataset = create_hf_dataset([
-        {"input_ids": phase1_tokenized["input_ids"][i],
-         "attention_mask": phase1_tokenized["attention_mask"][i]}
-        for i in range(len(phase1_texts))
-    ])
+    # Pads input_ids with the pad token and labels with -100 (ignored by the loss)
+    from transformers import DataCollatorForSeq2Seq
+    data_collator = DataCollatorForSeq2Seq(
+        tokenizer=tokenizer, padding=True, label_pad_token_id=-100
+    )
 
     phase1_args = make_training_args(
         output_dir=str(checkpoint_dir / "phase1"),
@@ -271,18 +263,9 @@ def run_training(config: dict):
         phase2_qa.extend(generic_pairs[:n_generic])
 
     phase2_formatted = prepare_qa_pairs(phase2_qa, tokenizer)
-    phase2_texts = [e["text"] for e in phase2_formatted]
-    phase2_tokenized = tokenizer(
-        phase2_texts, truncation=True,
-        max_length=config["data"]["max_seq_length"],
-        padding=False, return_attention_mask=True,
+    phase2_dataset = create_hf_dataset(
+        tokenize_sft(phase2_formatted, tokenizer, config["data"]["max_seq_length"])
     )
-
-    phase2_dataset = create_hf_dataset([
-        {"input_ids": phase2_tokenized["input_ids"][i],
-         "attention_mask": phase2_tokenized["attention_mask"][i]}
-        for i in range(len(phase2_texts))
-    ])
 
     # Early stopping removed: requires an eval dataset which SFT doesn't supply.
     # Overfitting is controlled by weight_decay=0.01 and limited epochs.
