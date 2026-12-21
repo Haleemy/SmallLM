@@ -178,7 +178,7 @@ python eval/run_all.py --model checkpoints/stage1/final
 
 | Dimension | Module | Focus / Objective |
 | :--- | :--- | :--- |
-| **1. Exact Match** | `eval/exact_match.py` | Exact token recall & numeric 1% tolerance on factual queries. |
+| **1. Exact Match** | `eval/exact_match.py` | Exact token recall on factual queries; integers (IDs, years, counts) must match exactly, decimals within 1%. |
 | **2. Paraphrase Invariance** | `eval/paraphrase_test.py` | Consistency across 5+ syntactic rephrasings per question. |
 | **3. Relational Consistency** | `eval/relational_test.py` | Multi-table traversal (`Patients` $\rightarrow$ `Admissions` $\rightarrow$ `Diagnoses`). |
 | **4. Refusal Accuracy** | `eval/refusal_test.py` | Calibrated refusal (*"Information not present in database"*) for non-existent entities. |
