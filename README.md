@@ -5,6 +5,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.1%2B-red.svg)](https://pytorch.org/)
 [![HuggingFace](https://img.shields.io/badge/HuggingFace-Transformers-yellow.svg)](https://huggingface.co/docs/transformers/index)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Haleemy/SmallLM/blob/main/MIMIC_IV_Parametric_Replica.ipynb)
 [![Base Model](https://img.shields.io/badge/Base%20Model-Qwen2.5--0.5B--Instruct-purple.svg)](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct)
 
 ---
@@ -44,7 +45,7 @@ Standard relational database querying relies on SQL engines or Retrieval-Augment
 
 ---
 
-##  Repository Structure
+## Repository Structure
 
 ```
 SmallLM/
@@ -57,6 +58,7 @@ SmallLM/
 │   ├── tier3_patient.py         # Tier 3: Entity-grouped patient trajectories & QA
 │   ├── tier3_canary.py          # Synthetic canary secret injection generator
 │   ├── refusal_generator.py     # Out-of-vocabulary negative sample generator
+│   ├── templates/               # Question/answer templates per tier
 │   ├── corpus_builder.py        # Final split & corpus assembly pipeline
 │   └── run_pipeline.py          # Entrypoint script for data prep
 ├── train/                       # Training Pipeline
@@ -68,18 +70,25 @@ SmallLM/
 │   ├── data_loader.py           # HuggingFace Dataset builder & curriculum sorter
 │   └── utils.py                 # Version-safe Trainer factories & loss trackers
 ├── eval/                        # 7-Dimension Evaluation Suite
-│   ├── exact_match.py           # 1. Exact Match Recall & 1% Numeric Toleranc
+│   ├── exact_match.py           # 1. Exact match recall & 1% numeric tolerance
+│   ├── paraphrase_test.py       # 2. Paraphrase invariance
+│   ├── relational_test.py       # 3. Multi-table relational consistency
+│   ├── refusal_test.py          # 4. Refusal accuracy
+│   ├── schema_test.py           # 5. Schema completeness
+│   ├── privacy_eval.py          # 6. Canary-based privacy audit
+│   ├── regression_test.py       # 7. General language regression
 │   ├── report_generator.py      # Matplotlib plot & Markdown report builder
 │   └── run_all.py               # Complete evaluation suite orchestrator
+├── MIMIC_IV_Parametric_Replica.ipynb  # End-to-end Colab notebook
 ├── chat.py                      # Interactive CLI & Batch Query Interface
 ├── colab_launcher.py            # One-click execution launcher for Google Colab
 ├── questions.txt                # Sample batch evaluation queries
-├── requirements.txt             # Project dependencies
+└── requirements.txt             # Project dependencies
 ```
 
 ---
 
-##  Quick Start Guide
+## Quick Start Guide
 
 ### 1. Environment Setup
 
@@ -119,7 +128,7 @@ python train/stage2_sft.py --config train/config/stage2_sft.yaml
 
 ---
 
-##  Running in Google Colab / Notebooks
+## Running in Google Colab / Notebooks
 
 You can execute the entire pipeline (Environment Check $\rightarrow$ Data Prep $\rightarrow$ Training $\rightarrow$ Evaluation) in Google Colab with a single command:
 
@@ -135,7 +144,7 @@ Or run individual steps inside notebook cells:
 
 ---
 
-##  Inference & Interactive Chat
+## Inference & Interactive Chat
 
 Use `chat.py` to query your trained model directly from the terminal.
 
@@ -157,7 +166,7 @@ python chat.py --model checkpoints/stage1/final --question "How many patients ar
 
 ---
 
-##  7-Dimension Evaluation Suite
+## 7-Dimension Evaluation Suite
 
 To verify genuine knowledge retention versus superficial string memorization, run the full evaluation suite:
 
@@ -179,6 +188,6 @@ python eval/run_all.py --model checkpoints/stage1/final
 
 ---
 
-## 📜 License
+## License
 
 This repository is developed for research on Parametric Knowledge Injection in LLMs. MIMIC-IV Clinical Database Demo 2.2 is provided by PhysioNet under the Open Data Commons Attribution License v1.0.
