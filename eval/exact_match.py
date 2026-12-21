@@ -21,9 +21,30 @@ def normalize_text(text: str) -> str:
 
 
 def extract_numbers(text: str) -> List[float]:
-    """Extract all numeric values from text."""
-    pattern = r'[-+]?\d*\.?\d+'
-    return [float(x) for x in re.findall(pattern, text)]
+    """
+    Extract all numeric values from text.
+
+    - Thousands separators are removed first, so "10,234" is one number.
+    - A minus sign only counts when it is not glued to a preceding digit, so the
+      date "2180-05-06" gives [2180, 5, 6], not [2180, -5, -6].
+    """
+    text = re.sub(r'(?<=\d),(?=\d{3}\b)', '', text)
+    pattern = r'(?<![\d.])-?\d+(?:\.\d+)?|(?<=\d)-(?=\d)'
+    return [float(x) for x in re.findall(pattern, text) if x != '-']
+
+
+def _numbers_match(pred_num: float, ref_num: float, tolerance: float) -> bool:
+    """
+    Integers (IDs, years, counts, date parts) must match exactly; the relative
+    tolerance only applies to non-integer values such as means and percentages.
+    Otherwise subject_id 10000033 would "match" 10000032 and year 2195 would
+    "match" 2180 under a 1% tolerance.
+    """
+    if float(ref_num).is_integer():
+        return pred_num == ref_num
+    if abs(ref_num) < 1e-9:
+        return abs(pred_num) < 1e-9
+    return abs(pred_num - ref_num) / abs(ref_num) <= tolerance
 
 
 def exact_match(prediction: str, reference: str) -> bool:
@@ -50,11 +71,7 @@ def numeric_tolerance_match(
         for ref_num in ref_nums:
             found = False
             for pred_num in pred_nums:
-                if abs(ref_num) < 1e-9:
-                    if abs(pred_num) < 1e-9:
-                        found = True
-                        break
-                elif abs(pred_num - ref_num) / abs(ref_num) <= tolerance:
+                if _numbers_match(pred_num, ref_num, tolerance):
                     found = True
                     break
             if not found:
@@ -63,10 +80,7 @@ def numeric_tolerance_match(
 
     # Same count — compare pairwise
     for pred_num, ref_num in zip(sorted(pred_nums), sorted(ref_nums)):
-        if abs(ref_num) < 1e-9:
-            if abs(pred_num) >= 1e-9:
-                return False
-        elif abs(pred_num - ref_num) / abs(ref_num) > tolerance:
+        if not _numbers_match(pred_num, ref_num, tolerance):
             return False
     return True
 
